@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.text.Font?>
+<?import javafx.scene.text.Text?>
+
+<AnchorPane prefHeight="800.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.shoesapp.Controller.SignInController">
+   <children>
+      <AnchorPane prefHeight="179.0" prefWidth="1200.0" style="-fx-background-color: #7FFF00;">
+         <children>
+            <ImageView fitHeight="179.0" fitWidth="187.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@../../../../images/Icon.png" />
+               </image>
+            </ImageView>
+            <Text layoutX="558.0" layoutY="92.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Авторизация" textAlignment="CENTER">
+               <font>
+                  <Font size="40.0" />
+               </font>
+            </Text>
+         </children>
+      </AnchorPane>
+      <AnchorPane layoutX="14.0" layoutY="179.0" prefHeight="200.0" prefWidth="200.0" AnchorPane.bottomAnchor="0.1999999999999318" AnchorPane.leftAnchor="14.0" AnchorPane.rightAnchor="-14.0" AnchorPane.topAnchor="179.0">
+         <children>
+            <Text layoutX="409.0" layoutY="140.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Логин:">
+               <font>
+                  <Font size="36.0" />
+               </font>
+            </Text>
+            <TextField fx:id="txtLogin" layoutX="558.0" layoutY="113.0" prefHeight="26.0" prefWidth="279.0" />
+            <Text layoutX="409.0" layoutY="222.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Пароль:">
+               <font>
+                  <Font size="36.0" />
+               </font>
+            </Text>
+            <PasswordField fx:id="txtPassword" layoutX="558.0" layoutY="196.0" prefHeight="26.0" prefWidth="279.0" />
+            <Button fx:id="btnEnter" layoutX="409.0" layoutY="271.0" mnemonicParsing="false" onAction="#btnEnterClick" prefHeight="78.0" prefWidth="430.0" text="Войти">
+               <font>
+                  <Font size="36.0" />
+               </font>
+            </Button>
+            <Button fx:id="btnGuest" layoutX="407.0" layoutY="372.0" mnemonicParsing="false" onAction="#btnGuestClick" prefHeight="78.0" prefWidth="430.0" text="Зайти как гость">
+               <font>
+                  <Font size="36.0" />
+               </font>
+            </Button>
+         </children>
+      </AnchorPane>
+   </children>
+</AnchorPane>
