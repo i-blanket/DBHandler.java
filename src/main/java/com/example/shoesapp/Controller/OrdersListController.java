@@ -1,207 +1,302 @@
 package com.example.shoesapp.Controller;
 
 import com.example.shoesapp.DBHandler;
-import com.example.shoesapp.HelloApplication;
 import com.example.shoesapp.Model.Order;
+import com.example.shoesapp.Model.OrderItem;
+import com.example.shoesapp.Model.SizeOption;
 import com.example.shoesapp.Service;
-import javafx.event.ActionEvent;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ListView;
-import javafx.scene.input.MouseEvent;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.text.Text;
 
-import java.io.IOException;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
-
-import static com.example.shoesapp.Service.order;
+import java.time.LocalDate;
+import java.util.List;
 
 public class OrdersListController {
+
     @FXML
-    private Button btnBackProducts;
+    private TableView<Order> ordersTable;
+    @FXML
+    private TableColumn<Order, String> colOrderId;
+    @FXML
+    private TableColumn<Order, String> colOrderDate;
+    @FXML
+    private TableColumn<Order, String> colClient;
+    @FXML
+    private TableColumn<Order, String> colItemsCount;
+    @FXML
+    private TableColumn<Order, String> colTotal;
+
+    @FXML
+    private TableView<OrderItem> itemsTable;
+    @FXML
+    private TableColumn<OrderItem, String> colPosition;
+    @FXML
+    private TableColumn<OrderItem, String> colSize;
+    @FXML
+    private TableColumn<OrderItem, String> colQuantity;
+    @FXML
+    private TableColumn<OrderItem, String> colPrice;
+    @FXML
+    private TableColumn<OrderItem, String> colSum;
+
+    @FXML
+    private DatePicker datePicker;
+    @FXML
+    private Label lblOrderTotal;
+    @FXML
+    private Text txtFIO;
+    @FXML
+    private Text txtRole;
+    @FXML
+    private Button btnAddPosition;
+    @FXML
+    private Button btnDeletePosition;
+    @FXML
+    private Button btnSaveDate;
+    @FXML
+    private Button btnDeleteOrder;
 
     @FXML
     private Button btnAddOrder;
 
-    @FXML
-    private ListView<Node> ordersListView;
-
-    @FXML
-    private Text txtFIO;
-
-    @FXML
-    private Text txtRole;
-
-    private final Service service = new Service();
     private final DBHandler dbHandler = new DBHandler();
-    private final ArrayList<Order> orders = new ArrayList<>();
+    private Order selectedOrder;
+    private boolean suppressSelectionHandling;
 
-    public void initialize() throws SQLException, ClassNotFoundException, IOException {
-        if (Service.user != null) {
-            txtFIO.setText(Service.user.getFullName());
-            txtRole.setText(Service.user.getRole());
-
-            if (!Service.user.getRole().equals("Администратор")) {
-                btnAddOrder.setVisible(false);
-                btnAddOrder.setManaged(false);
-            }
-        } else {
-            txtFIO.setText("");
-            txtRole.setText("Гость");
-            btnAddOrder.setVisible(false);
-            btnAddOrder.setManaged(false);
-        }
-
-        loadOrders();
-        loadOrdersInLV();
-    }
-
-    public void btnBackProductsClick(ActionEvent actionEvent) throws IOException {
-        service.loadScene("ProductsList.fxml", "Список товаров");
-        btnBackProducts.getScene().getWindow().hide();
-    }
-
-    // throws IOException добавлен не из практики
-    public void btnAddOrderClick(ActionEvent actionEvent) throws IOException {
-        /*service.showAlert("Информация",
-                "Форма добавления заказа будет реализована в следующей практической работе.",
-                2);*/
-        System.out.println("Кнопка 'Заказы' нажата!");
-        order = null;
-        service.loadScene("AddEditOrder.fxml", "Добавление заказа");
-        btnAddOrder.getScene().getWindow().hide();
-    }
-
-    private void loadOrders() throws SQLException, ClassNotFoundException {
-        dbHandler.DBConnection();
-
-        String query = """
-            SELECT
-            o.order_number,
-            o.order_article,
-            o.order_status,
-            o.order_date,
-            o.delivery_date,
-            o.pick_up_address,
-            o.client,
-            u.full_name,
-            o.code_to_receive,
-            po.product,
-            po.product_quantity,
-            pp.city,
-            pp.street,
-            pp.building_number
-        FROM orders AS o
-        INNER JOIN pick_up_points AS pp ON o.pick_up_address = pp."index"
-        INNER JOIN users AS u ON o.client = u.id
-        LEFT JOIN products_orders AS po ON po."order" = o.order_number
-        ORDER BY o.order_number;
-        """;
-
-        ResultSet rs = dbHandler.executeQuery(query);
-        createOrdersList(rs);
-    }
-
-    private void createOrdersList(ResultSet rs) throws SQLException {
-        orders.clear();
-
-        while (rs.next()) {
-            int orderNumber = rs.getInt("order_number");
-            String orderArticle = rs.getString("order_article");
-            String orderStatus = rs.getString("order_status");
-            //String orderDate = rs.getDate("order_date").toString();
-            //String deliveryDate = rs.getDate("delivery_date").toString();
-            String orderDate = rs.getString("order_date");
-            String deliveryDate = rs.getString("delivery_date");
-
-            int pickUpId = rs.getInt("pick_up_address");
-            int clientId = rs.getInt("client");
-            String clientName = rs.getString("full_name");
-            int code = rs.getInt("code_to_receive");
-
-            String productArticle = rs.getString("product");
-            int productQuantity = rs.getInt("product_quantity");
-
-            String address = rs.getString("city") + ", "
-                    + rs.getString("street") + ", "
-                    + rs.getInt("building_number");
-
-            Order order = new Order(orderNumber, orderArticle, orderStatus,
-                    orderDate, deliveryDate, address, pickUpId, clientId,
-                    clientName, code, productArticle, productQuantity);
-
-            orders.add(order);
-        }
-
-        rs.close();
-    }
-
-    private void loadOrdersInLV() throws IOException {
-        ordersListView.getItems().clear();
-
-        for (Order order : orders) {
-            FXMLLoader fxmlLoader = new FXMLLoader(
-                    HelloApplication.class.getResource("fxml/OrderCard.fxml")
-            );
-
-            Node root = fxmlLoader.load();
-            OrderCardController controller = fxmlLoader.getController();
-            controller.setOrderCardData(order);
-            ordersListView.getItems().add(root);
-        }
-    }
-
-    public void handleOrdersListClick(MouseEvent mouseEvent) throws IOException {
-        if (mouseEvent.getClickCount() > 1) {
-            int index = ordersListView.getSelectionModel().getSelectedIndex();
-
-            if (index >= 0) {
-                Order selectedOrder = orders.get(index);
-                order = selectedOrder;
-                service.loadScene("AddEditOrder.fxml", "Редактирование заказа");
-                ordersListView.getScene().getWindow().hide();
-            }
-        }
-    }
-
-    public void deleteOrderLV(ActionEvent actionEvent)
-            throws SQLException, ClassNotFoundException, IOException {
-
-        int selectedIndex = ordersListView.getSelectionModel().getSelectedIndex();
-
-        if (selectedIndex < 0) {
-            service.showAlert("Предупреждение", "Выберите заказ для удаления", 0);
+    @FXML
+    public void initialize() {
+        if (Service.user == null || !Service.user.isManagerOrAdmin()) {
+            Service.showWarning("Раздел заказов доступен только менеджеру и администратору.");
+            Service.goBack();
             return;
         }
 
-        Order selectedOrder = orders.get(selectedIndex);
-        int orderNumber = selectedOrder.getOrderNumber();
+        txtFIO.setText(Service.user.getFullName());
+        txtRole.setText("Роль: " + Service.user.getRoleName());
 
-        dbHandler.DBConnection();
+        setupTables();
+        configureRoleAccess();
 
-        String deleteProductsOrders = String.format(
-                "DELETE FROM products_orders WHERE \"order\"=%s;",
-                orderNumber
-        );
-        dbHandler.executeUpdate(deleteProductsOrders);
+        ordersTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            if (suppressSelectionHandling) {
+                return;
+            }
+            selectedOrder = newVal;
+            if (newVal == null) {
+                itemsTable.getItems().clear();
+                lblOrderTotal.setText("Итого по заказу: 0.00 руб.");
+                datePicker.setValue(null);
+            } else {
+                datePicker.setValue(newVal.getOrderDate());
+                loadOrderItems(newVal.getOrderId());
+            }
+        });
 
-        String deleteOrder = String.format(
-                "DELETE FROM orders WHERE order_number=%s;",
-                orderNumber
-        );
-        int count = dbHandler.executeUpdate(deleteOrder);
+        loadOrders(Service.editingOrder == null ? -1 : Service.editingOrder.getOrderId());
+    }
 
-        if (count > 0) {
-            service.showAlert("Информация", "Заказ удален", 2);
-        } else {
-            service.showAlert("Ошибка", "Заказ не удален", 1);
+    private void setupTables() {
+        colOrderId.setCellValueFactory(data -> new SimpleStringProperty(String.valueOf(data.getValue().getOrderId())));
+        colOrderDate.setCellValueFactory(data -> new SimpleStringProperty(String.valueOf(data.getValue().getOrderDate())));
+        colClient.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getClientName()));
+        colItemsCount.setCellValueFactory(data -> new SimpleStringProperty(String.valueOf(data.getValue().getItemsCount())));
+        colTotal.setCellValueFactory(data -> new SimpleStringProperty(String.format("%.2f", data.getValue().getTotal())));
+
+        colPosition.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getPositionLabel()));
+        colSize.setCellValueFactory(data -> new SimpleStringProperty(SizeOption.formatSize(data.getValue().getSizeValue())));
+        colQuantity.setCellValueFactory(data -> new SimpleStringProperty(String.valueOf(data.getValue().getQuantity())));
+        colPrice.setCellValueFactory(data -> new SimpleStringProperty(String.format("%.2f", data.getValue().getUnitPrice())));
+        colSum.setCellValueFactory(data -> new SimpleStringProperty(String.format("%.2f", data.getValue().getLineTotal())));
+    }
+
+    private void configureRoleAccess() {
+        boolean isAdmin = Service.user.isAdmin();
+        datePicker.setDisable(!isAdmin);
+        btnSaveDate.setVisible(isAdmin);
+        btnSaveDate.setManaged(isAdmin);
+        btnDeletePosition.setVisible(isAdmin);
+        btnDeletePosition.setManaged(isAdmin);
+        btnAddPosition.setVisible(isAdmin);
+        btnAddPosition.setManaged(isAdmin);
+        btnAddOrder.setVisible(isAdmin);
+        btnAddOrder.setManaged(isAdmin);
+        btnDeleteOrder.setVisible(isAdmin);
+        btnDeleteOrder.setManaged(isAdmin);
+    }
+
+    private void loadOrders(int orderIdToSelect) {
+        try {
+            List<Order> orders = dbHandler.getOrders(Service.user);
+            suppressSelectionHandling = true;
+            ordersTable.setItems(FXCollections.observableArrayList(orders));
+            suppressSelectionHandling = false;
+
+            Order toSelect = null;
+            if (orderIdToSelect > 0) {
+                for (Order order : orders) {
+                    if (order.getOrderId() == orderIdToSelect) {
+                        toSelect = order;
+                        break;
+                    }
+                }
+            }
+            if (toSelect == null && !orders.isEmpty()) {
+                toSelect = orders.get(0);
+            }
+
+            if (toSelect == null) {
+                selectedOrder = null;
+                ordersTable.getSelectionModel().clearSelection();
+                itemsTable.getItems().clear();
+                lblOrderTotal.setText("Итого по заказу: 0.00 руб.");
+                datePicker.setValue(null);
+                return;
+            }
+
+            ordersTable.getSelectionModel().select(toSelect);
+            selectedOrder = toSelect;
+            datePicker.setValue(toSelect.getOrderDate());
+            loadOrderItems(toSelect.getOrderId());
+        } catch (SQLException e) {
+            suppressSelectionHandling = false;
+            Service.showError("Не удалось загрузить список заказов." + e.getMessage());
         }
+    }
 
-        loadOrders();
-        loadOrdersInLV();
+    private void loadOrderItems(int orderId) {
+        try {
+            List<OrderItem> items = dbHandler.getOrderItems(orderId);
+            itemsTable.setItems(FXCollections.observableArrayList(items));
+            double total = 0;
+            for (OrderItem item : items) {
+                total += item.getLineTotal();
+            }
+            lblOrderTotal.setText(String.format("Итого по заказу: %.2f руб.", total));
+        } catch (SQLException e) {
+            Service.showError("Не удалось загрузить состав заказа." + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void onAddOrder() {
+        if (!Service.user.isAdmin()) {
+            Service.showWarning("Добавлять заказы может только администратор.");
+            return;
+        }
+        Service.editingOrder = null;
+        Service.draftOrder.clear();
+        Service.selectedProduct = null;
+        Service.returnToOrdersList = false;
+        Service.navigate("AddEditOrder.fxml", "Оформление заказа");
+    }
+
+    @FXML
+    private void onAddPosition() {
+        Order order = ordersTable.getSelectionModel().getSelectedItem();
+        if (order == null) {
+            Service.showWarning("Заказ не выбран.");
+            return;
+        }
+        if (!Service.user.isAdmin()) {
+            Service.showWarning("Добавлять позиции в существующий заказ может только администратор.");
+            return;
+        }
+        Service.editingOrder = order;
+        Service.selectedProduct = null;
+        Service.returnToOrdersList = true;
+        Service.navigate("ProductsList.fxml", "Каталог товаров для добавления в заказ");
+    }
+
+    @FXML
+    private void onDeleteOrder() {
+        Order order = ordersTable.getSelectionModel().getSelectedItem();
+        if (order == null) {
+            Service.showWarning("Заказ не выбран.");
+            return;
+        }
+        if (!Service.user.isAdmin()) {
+            Service.showWarning("Удалять заказы может только администратор.");
+            return;
+        }
+        if (!Service.confirm("Удаление заказа", "Удалить заказ №" + order.getOrderId() + "?\nВсе позиции заказа будут удалены, а товар возвращён на склад.")) {
+            return;
+        }
+        try {
+            dbHandler.deleteOrder(order.getOrderId());
+            Service.showInfo("Заказ №" + order.getOrderId() + " удалён.");
+            selectedOrder = null;
+            Service.editingOrder = null;
+            loadOrders(-1);
+        } catch (SQLException e) {
+            Service.showError("Не удалось удалить заказ." + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void onDeletePosition() {
+        Order order = ordersTable.getSelectionModel().getSelectedItem();
+        OrderItem item = itemsTable.getSelectionModel().getSelectedItem();
+        if (order == null) {
+            Service.showWarning("Заказ не выбран.");
+            return;
+        }
+        if (item == null) {
+            Service.showWarning("Позиция не выбрана.");
+            return;
+        }
+        if (!Service.user.isAdmin()) {
+            Service.showWarning("Удалять позиции заказа может только администратор.");
+            return;
+        }
+        if (!Service.confirm("Удаление позиции", "Удалить выбранную позицию из заказа №" + order.getOrderId() + "?\nТовар будет возвращён на склад.")) {
+            return;
+        }
+        try {
+            dbHandler.deleteOrderItem(order.getOrderId(), item.getOrderItemId());
+            Service.showInfo("Позиция удалена из заказа №" + order.getOrderId() + ".");
+            loadOrders(order.getOrderId());
+        } catch (SQLException e) {
+            Service.showError("Не удалось удалить позицию." + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void onSaveDate() {
+        Order order = ordersTable.getSelectionModel().getSelectedItem();
+        if (order == null) {
+            Service.showWarning("Заказ не выбран.");
+            return;
+        }
+        if (!Service.user.isAdmin()) {
+            Service.showWarning("Изменять дату заказа может только администратор.");
+            return;
+        }
+        LocalDate date = datePicker.getValue();
+        if (date == null) {
+            Service.showWarning("Дата заказа не указана.");
+            return;
+        }
+        try {
+            dbHandler.updateOrderDate(order.getOrderId(), date);
+            Service.showInfo("Дата заказа №" + order.getOrderId() + " обновлена.");
+            loadOrders(order.getOrderId());
+        } catch (SQLException e) {
+            Service.showError("Не удалось изменить дату заказа." + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void onBack() {
+        Service.returnToOrdersList = false;
+        Service.editingOrder = null;
+        Service.navigate("ProductsList.fxml", "Каталог обуви");
     }
 }

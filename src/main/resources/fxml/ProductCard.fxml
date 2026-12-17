@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<AnchorPane fx:id="cardRoot" prefHeight="170.0" prefWidth="1120.0" style="-fx-border-color: #CCCCCC; -fx-background-color: #FFFFFF;" xmlns="http://javafx.com/javafx/17.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.shoesapp.Controller.ProductCardController">
+   <children>
+      <HBox layoutX="15.0" layoutY="10.0" prefHeight="150.0" prefWidth="1090.0" spacing="15.0">
+         <children>
+            <ImageView fx:id="imgCard" fitHeight="140.0" fitWidth="140.0" pickOnBounds="true" preserveRatio="true" />
+            <VBox prefHeight="150.0" prefWidth="760.0" spacing="6.0">
+               <children>
+                  <Label fx:id="aboutProduct" text="Производитель | Наименование" wrapText="true">
+                     <font>
+                        <Font name="Calibri" size="22.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="categoryProduct" text="Категория" wrapText="true">
+                     <font>
+                        <Font size="16.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="quantityProduct" text="Количество">
+                     <font>
+                        <Font size="16.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="compound" text="Состав" wrapText="true">
+                     <font>
+                        <Font size="16.0" />
+                     </font>
+                  </Label>
+                  <Label fx:id="priceProduct" text="Цена" wrapText="true">
+                     <font>
+                        <Font size="18.0" />
+                     </font>
+                  </Label>
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+   </children>
+</AnchorPane>

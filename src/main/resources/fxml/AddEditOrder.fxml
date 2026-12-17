@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.text.Font?>
+<?import javafx.scene.text.Text?>
+
+<AnchorPane prefHeight="800.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/17.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.shoesapp.Controller.AddEditOrderController">
+   <children>
+      <AnchorPane prefHeight="120.0" prefWidth="1200.0" style="-fx-background-color: #D2F6E7;" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+         <children>
+            <ImageView fitHeight="120.0" fitWidth="140.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@../images/Чудо Обувь.png" />
+               </image>
+            </ImageView>
+            <Text layoutX="150.0" layoutY="55.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Оформление заказа">
+               <font>
+                  <Font name="Calibri" size="34.0" />
+               </font>
+            </Text>
+            <Text fx:id="txtFIO" layoutX="760.0" layoutY="42.0" strokeType="OUTSIDE" strokeWidth="0.0" text="ФИО" wrappingWidth="250.0">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </Text>
+            <Text fx:id="txtRole" layoutX="760.0" layoutY="74.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Роль" wrappingWidth="250.0">
+               <font>
+                  <Font size="16.0" />
+               </font>
+            </Text>
+            <Button layoutX="1040.0" layoutY="38.0" mnemonicParsing="false" onAction="#onBack" prefHeight="40.0" prefWidth="120.0" style="-fx-background-color: #70B2AF;" text="Назад">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </Button>
+         </children>
+      </AnchorPane>
+      <GridPane hgap="15.0" layoutX="60.0" layoutY="140.0" vgap="12.0">
+        <columnConstraints>
+          <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="180.0" />
+          <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="520.0" />
+        </columnConstraints>
+        <rowConstraints>
+          <RowConstraints minHeight="10.0" prefHeight="34.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="34.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="34.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="34.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="40.0" vgrow="SOMETIMES" />
+        </rowConstraints>
+         <children>
+            <Label fx:id="clientLabel" text="Клиент:">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </Label>
+            <ComboBox fx:id="clientCombo" prefHeight="36.0" prefWidth="480.0" GridPane.columnIndex="1" />
+            <Label text="Товар:" GridPane.rowIndex="1">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </Label>
+            <ComboBox fx:id="productCombo" prefHeight="36.0" prefWidth="480.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Label text="Размер:" GridPane.rowIndex="2">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </Label>
+            <ComboBox fx:id="sizeCombo" prefHeight="36.0" prefWidth="220.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <Label text="Количество:" GridPane.rowIndex="3">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </Label>
+            <TextField fx:id="quantityField" prefColumnCount="4" prefHeight="36.0" prefWidth="120.0" promptText="шт." GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            <HBox spacing="10.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
+               <children>
+                  <Button mnemonicParsing="false" onAction="#onAddItem" prefHeight="40.0" prefWidth="220.0" style="-fx-background-color: #70B2AF;" text="Добавить в заказ">
+                     <font>
+                        <Font size="16.0" />
+                     </font>
+                  </Button>
+                  <Button fx:id="btnAddFromCatalog" mnemonicParsing="false" onAction="#onAddFromCatalog" prefHeight="40.0" prefWidth="220.0" style="-fx-background-color: #70B2AF;" text="Открыть каталог">
+                     <font>
+                        <Font size="16.0" />
+                     </font>
+                  </Button>
+               </children>
+            </HBox>
+         </children>
+      </GridPane>
+      <TableView fx:id="itemsTable" layoutX="60.0" layoutY="360.0" prefHeight="280.0" prefWidth="1080.0" AnchorPane.bottomAnchor="160.0" AnchorPane.leftAnchor="60.0" AnchorPane.rightAnchor="60.0" AnchorPane.topAnchor="360.0">
+         <columns>
+            <TableColumn fx:id="colProduct" prefWidth="460.0" text="Товарная позиция (модель, производство)" />
+            <TableColumn fx:id="colSize" prefWidth="120.0" text="Размер" />
+            <TableColumn fx:id="colQuantity" prefWidth="130.0" text="Количество" />
+            <TableColumn fx:id="colPrice" prefWidth="150.0" text="Цена за ед., руб." />
+            <TableColumn fx:id="colSum" prefWidth="150.0" text="Сумма, руб." />
+         </columns>
+      </TableView>
+      <HBox alignment="CENTER_LEFT" layoutX="60.0" layoutY="670.0" prefHeight="60.0" prefWidth="1080.0" spacing="15.0" AnchorPane.bottomAnchor="70.0" AnchorPane.leftAnchor="60.0" AnchorPane.rightAnchor="60.0">
+         <children>
+            <Label fx:id="totalLabel" text="Итого: 0.00 руб.">
+               <font>
+                  <Font size="22.0" />
+               </font>
+            </Label>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button mnemonicParsing="false" onAction="#onRemoveItem" prefHeight="46.0" prefWidth="210.0" style="-fx-background-color: #70B2AF;" text="Удалить позицию">
+               <font>
+                  <Font size="16.0" />
+               </font>
+            </Button>
+            <Button mnemonicParsing="false" onAction="#onClear" prefHeight="46.0" prefWidth="140.0" style="-fx-background-color: #70B2AF;" text="Очистить">
+               <font>
+                  <Font size="16.0" />
+               </font>
+            </Button>
+            <Button mnemonicParsing="false" onAction="#onSaveOrder" prefHeight="46.0" prefWidth="230.0" style="-fx-background-color: #70B2AF;" text="Подтвердить заказ">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </Button>
+         </children>
+      </HBox>
+   </children>
+</AnchorPane>

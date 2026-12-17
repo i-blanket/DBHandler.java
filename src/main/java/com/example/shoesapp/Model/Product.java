@@ -1,72 +1,105 @@
 package com.example.shoesapp.Model;
 
-public class Product {
-    private String article;
-    private String name;
-    private String description;
-    private String imageName;
-    private int discount;
-    private double price;
-    private int quantity;
-    private String provider;
-    private int category;
-    private double totalPrice;
-    private int manufacturer;
-    private String unitProduct;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
-    public Product(String article, String name, String description,
-                   String imageName, int discount, double price,
-                   int quantity, String provider, int category,
-                   String unit, int manufacturer) {
-        this.article = article;
-        this.name = name;
+public class Product {
+
+    private static final BigDecimal DISCOUNT_MULTIPLIER = BigDecimal.valueOf(0.75);
+
+    private final int productId;
+    private final String productName;
+    private final String description;
+    private final String composition;
+    private final String imageName;
+    private final double price;
+    private final int categoryId;
+    private final String categoryName;
+    private final String subcategoryName;
+    private final String manufacturerName;
+    private final int quantity;
+    private final boolean discounted;
+
+    public Product(int productId, String productName, String description, String composition,
+                   String imageName, double price, int categoryId, String categoryName,
+                   String subcategoryName, String manufacturerName, int quantity,
+                   boolean discounted) {
+        this.productId = productId;
+        this.productName = productName;
         this.description = description;
+        this.composition = composition;
         this.imageName = imageName;
-        this.discount = discount;
         this.price = price;
+        this.categoryId = categoryId;
+        this.categoryName = categoryName;
+        this.subcategoryName = subcategoryName;
+        this.manufacturerName = manufacturerName;
         this.quantity = quantity;
-        this.provider = provider;
-        this.category = category;
-        this.unitProduct = unit;
-        this.manufacturer = manufacturer;
-        // Изначально итоговая цена равна обычной, пересчитаем позже если есть скидка
-        this.totalPrice = price;
+        this.discounted = discounted;
     }
 
-    public String getArticle() { return article; }
-    public void setArticle(String article) { this.article = article; }
+    public int getProductId() {
+        return productId;
+    }
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public String getProductName() {
+        return productName;
+    }
 
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
+    public String getDescription() {
+        return description;
+    }
 
-    public String getImageName() { return imageName; }
-    public void setImageName(String imageName) { this.imageName = imageName; }
+    public String getComposition() {
+        return composition;
+    }
 
-    public int getDiscount() { return discount; }
-    public void setDiscount(int discount) { this.discount = discount; }
+    public String getImageName() {
+        return imageName;
+    }
 
-    public double getPrice() { return price; }
-    public void setPrice(double price) { this.price = price; }
+    public double getPrice() {
+        return price;
+    }
 
-    public int getQuantity() { return quantity; }
-    public void setQuantity(int quantity) { this.quantity = quantity; }
+    public int getCategoryId() {
+        return categoryId;
+    }
 
-    public String getProvider() { return provider; }
-    public void setProvider(String provider) { this.provider = provider; }
+    public String getCategoryName() {
+        return categoryName;
+    }
 
-    public int getCategory() { return category; }
-    public void setCategory(int category) { this.category = category; }
+    public String getSubcategoryName() {
+        return subcategoryName;
+    }
 
-    public double getTotalPrice() { return totalPrice; }
-    public void setTotalPrice(double totalPrice) { this.totalPrice = totalPrice; }
+    public String getManufacturerName() {
+        return manufacturerName;
+    }
 
-    public int getManufacturer() { return manufacturer; }
-    public void setManufacturer(int manufacturer) { this.manufacturer = manufacturer; }
+    public int getQuantity() {
+        return quantity;
+    }
 
-    public String getUnitProduct() { return unitProduct; }
-    public void setUnitProduct(String unitProduct) { this.unitProduct = unitProduct; }
+    public boolean isDiscounted() {
+        return discounted;
+    }
 
+
+     //скидка
+    public double getFinalPrice() {
+        if (!discounted) {
+            return price;
+        }
+        return BigDecimal.valueOf(price)
+                .multiply(DISCOUNT_MULTIPLIER)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
+    }
+
+    @Override
+    public String toString() {
+        return productName + " (" + manufacturerName + ")";
+    }
 }

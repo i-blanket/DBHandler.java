@@ -1,310 +1,336 @@
 package com.example.shoesapp.Controller;
 
 import com.example.shoesapp.DBHandler;
-import com.example.shoesapp.Model.Order;
+import com.example.shoesapp.Model.OrderItem;
+import com.example.shoesapp.Model.Product;
+import com.example.shoesapp.Model.SizeOption;
+import com.example.shoesapp.Model.User;
 import com.example.shoesapp.Service;
-import javafx.event.ActionEvent;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.text.Text;
 
-import java.io.IOException;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
+import java.util.List;
 
 public class AddEditOrderController {
-    @FXML
-    private TextField orderArticleField;
 
     @FXML
-    private TextField orderNumberField;
+    private ComboBox<Product> productCombo;
 
     @FXML
-    private ComboBox<String> clientComboBox;
-
-    @FXML
-    private ComboBox<String> pickUpPointComboBox;
-
-    @FXML
-    private ComboBox<String> productComboBox;
+    private ComboBox<SizeOption> sizeCombo;
 
     @FXML
     private TextField quantityField;
 
     @FXML
-    private DatePicker orderDatePicker;
+    private TableView<OrderItem> itemsTable;
 
     @FXML
-    private DatePicker deliveryDatePicker;
+    private TableColumn<OrderItem, String> colProduct;
 
     @FXML
-    private TextField codeField;
+    private TableColumn<OrderItem, String> colSize;
 
     @FXML
-    private ComboBox<String> statusComboBox;
+    private TableColumn<OrderItem, String> colQuantity;
 
     @FXML
-    private Button btnBackOrders;
+    private TableColumn<OrderItem, String> colPrice;
 
-    DBHandler dbHandler = new DBHandler();
-    Service service = new Service();
-    Order order = Service.order;
+    @FXML
+    private TableColumn<OrderItem, String> colSum;
 
-    public void initialize() throws SQLException, ClassNotFoundException {
-        loadClients();
-        loadPickUpPoints();
+    @FXML
+    private Label totalLabel;
+
+    @FXML
+    private Text txtFIO;
+
+    @FXML
+    private Text txtRole;
+
+    @FXML
+    private ComboBox<User> clientCombo;
+
+    @FXML
+    private Label clientLabel;
+
+    @FXML
+    private Button btnAddFromCatalog;
+
+    private final DBHandler dbHandler = new DBHandler();
+
+    @FXML
+    public void initialize() {
+        if (Service.user == null) {
+            Service.showWarning("Для оформления заказа необходимо авторизоваться.");
+            Service.goBack();
+            return;
+        }
+        // Менеджер и администратор могут оформлять заказ для клиента.
+
+        txtFIO.setText(Service.user.getFullName());
+        txtRole.setText("Роль: " + Service.user.getRoleName());
+
+        setupTable();
+        setupClientSelection();
         loadProducts();
-        loadStatuses();
+        refreshItems();
+        updateTotal();
 
-        // добавлено не из практики
-        productComboBox.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                String article = getArticleFromCombo(newVal);
-                orderArticleField.setText(article);
+        quantityField.setTextFormatter(new javafx.scene.control.TextFormatter<>(change -> {
+            String next = change.getControlNewText();
+            if (next.matches("\\d{0,6}")) {
+                return change;
+            }
+            Service.showWarning("Поле \"Количество\" принимает только целое число.\nПример: 1, 2, 5.");
+            return null;
+        }));
+
+        productCombo.setOnAction(event -> {
+            Product selected = productCombo.getValue();
+            loadSizes(selected);
+        });
+    }
+
+    private void setupClientSelection() {
+        boolean managerMode = Service.user.isManagerOrAdmin();
+        clientLabel.setVisible(managerMode);
+        clientLabel.setManaged(managerMode);
+        clientCombo.setVisible(managerMode);
+        clientCombo.setManaged(managerMode);
+        if (!managerMode) {
+            return;
+        }
+        try {
+            List<User> users = dbHandler.getUsers();
+            clientCombo.setItems(FXCollections.observableArrayList(users));
+            for (User u : users) {
+                if (u.getUserId() == Service.user.getUserId()) {
+                    clientCombo.setValue(u);
+                    break;
+                }
+            }
+            if (clientCombo.getValue() == null && !users.isEmpty()) {
+                clientCombo.getSelectionModel().selectFirst();
+            }
+        } catch (SQLException e) {
+            Service.showError("Не удалось загрузить список клиентов.\n" + e.getMessage());
+        }
+    }
+
+    private void setupTable() {
+        colProduct.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getPositionLabel()));
+        colSize.setCellValueFactory(data ->
+                new SimpleStringProperty(SizeOption.formatSize(data.getValue().getSizeValue())));
+        colQuantity.setCellValueFactory(data ->
+                new SimpleStringProperty(String.valueOf(data.getValue().getQuantity())));
+        colPrice.setCellValueFactory(data ->
+                new SimpleStringProperty(String.format("%.2f", data.getValue().getUnitPrice())));
+        colSum.setCellValueFactory(data ->
+                new SimpleStringProperty(String.format("%.2f", data.getValue().getLineTotal())));
+    }
+
+    private void loadProducts() {
+        try {
+            List<Product> products = dbHandler.getProducts();
+            productCombo.getItems().setAll(products);
+            if (Service.selectedProduct != null) {
+                for (Product p : products) {
+                    if (p.getProductId() == Service.selectedProduct.getProductId()) {
+                        productCombo.setValue(p);
+                        loadSizes(p);
+                        return;
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            Service.showError("Не удалось загрузить список товаров.\n" + e.getMessage());
+        }
+    }
+
+    private void loadSizes(Product product) {
+        sizeCombo.getItems().clear();
+        if (product == null) {
+            return;
+        }
+        try {
+            List<SizeOption> sizes = dbHandler.getSizes(product.getProductId());
+            sizes.removeIf(s -> s.getQuantity() <= 0);
+            sizeCombo.getItems().setAll(sizes);
+            if (sizes.isEmpty()) {
+                Service.showWarning("Товар \"" + product.getProductName() + "\" недоступен на складе.");
             } else {
-                orderArticleField.clear();
+                sizeCombo.getSelectionModel().selectFirst();
             }
-        });//
-
-        if (order != null) {
-            fillFormForEdit();
-        } else {
-            orderDatePicker.setValue(LocalDate.now());
-            statusComboBox.setValue("Новый");
+        } catch (SQLException e) {
+            Service.showError("Не удалось загрузить размеры товара.\n" + e.getMessage());
         }
     }
 
-    private void loadClients() throws SQLException, ClassNotFoundException {
-        dbHandler.DBConnection();
+    @FXML
+    private void onAddItem() {
+        Product product = productCombo.getValue();
+        SizeOption size = sizeCombo.getValue();
 
-        String query = "SELECT id, full_name FROM users ORDER BY id";
-        ResultSet rs = dbHandler.executeQuery(query);
-
-        while (rs.next()) {
-            int id = rs.getInt("id");
-            String fullName = rs.getString("full_name");
-            clientComboBox.getItems().add(id + " | " + fullName);
+        if (product == null) {
+            Service.showWarning("Товар не выбран.");
+            return;
         }
-
-        rs.close();
-    }
-
-    private void loadPickUpPoints() throws SQLException, ClassNotFoundException {
-        dbHandler.DBConnection();
-
-        String query = "SELECT \"index\", city, street, building_number FROM pick_up_points ORDER BY \"index\"";
-        ResultSet rs = dbHandler.executeQuery(query);
-
-        while (rs.next()) {
-            int id = rs.getInt("index");
-            String city = rs.getString("city");
-            String street = rs.getString("street");
-            int building = rs.getInt("building_number");
-
-            pickUpPointComboBox.getItems().add(id + " | " + city + ", " + street + ", " + building);
-        }
-
-        rs.close();
-    }
-
-    private void loadProducts() throws SQLException, ClassNotFoundException {
-        dbHandler.DBConnection();
-
-        String query = """
-            SELECT p.article, pn.name
-            FROM products AS p
-            INNER JOIN product_names AS pn ON p.product_name = pn.id
-            ORDER BY p.article
-            """;
-
-        ResultSet rs = dbHandler.executeQuery(query);
-
-        while (rs.next()) {
-            String article = rs.getString("article");
-            String name = rs.getString("name");
-            productComboBox.getItems().add(article + " | " + name);
-        }
-
-        rs.close();
-    }
-
-    private void loadStatuses() {
-        statusComboBox.getItems().addAll(
-                "Новый",
-                "Завершен"
-        );
-    }
-
-    private int getIdFromCombo(String value) {
-        return Integer.parseInt(value.split(" \\| ")[0]);
-    }
-
-    private String getArticleFromCombo(String value) {
-        return value.split(" \\| ")[0];
-    }
-
-    private void fillFormForEdit() {
-        orderNumberField.setText(String.valueOf(order.getOrderNumber()));
-        orderNumberField.setDisable(true);
-
-        orderArticleField.setText(order.getOrderArticle()); //
-        orderArticleField.setDisable(true); //
-
-        quantityField.setText(String.valueOf(order.getProductQuantity()));
-        codeField.setText(String.valueOf(order.getCodeToReceive()));
-        statusComboBox.setValue(order.getOrderStatus());
-
-        orderDatePicker.setValue(LocalDate.parse(order.getOrderDate()));
-        deliveryDatePicker.setValue(LocalDate.parse(order.getDeliveryDate()));
-
-        selectComboByPrefix(clientComboBox, String.valueOf(order.getClientId()));
-        selectComboByPrefix(pickUpPointComboBox, String.valueOf(order.getPickUpAddressId()));
-        selectComboByPrefix(productComboBox, order.getProductArticle());
-    }
-
-    private void selectComboByPrefix(ComboBox<String> comboBox, String prefix) {
-        for (String item : comboBox.getItems()) {
-            if (item.startsWith(prefix + " |")) {
-                comboBox.setValue(item);
-                break;
-            }
-        }
-    }
-
-    public void onSaveOrder(ActionEvent actionEvent)
-            throws SQLException, ClassNotFoundException, IOException {
-
-        String orderNumberText = orderNumberField.getText().trim();
-        String quantityText = quantityField.getText().trim();
-        String codeText = codeField.getText().trim();
-
-        if (orderNumberText.isEmpty() || quantityText.isEmpty() || codeText.isEmpty()
-                || clientComboBox.getValue() == null
-                || pickUpPointComboBox.getValue() == null
-                || productComboBox.getValue() == null
-                || orderDatePicker.getValue() == null
-                || deliveryDatePicker.getValue() == null
-                || statusComboBox.getValue() == null) {
-            service.showAlert("Предупреждение", "Заполните все поля", 0);
+        if (size == null) {
+            Service.showWarning("Размер не выбран.");
             return;
         }
 
-        int orderNumber = Integer.parseInt(orderNumberText);
-        int quantity = Integer.parseInt(quantityText);
-        int code = Integer.parseInt(codeText);
-        int clientId = getIdFromCombo(clientComboBox.getValue());
-        int pickUpId = getIdFromCombo(pickUpPointComboBox.getValue());
-        String productArticle = getArticleFromCombo(productComboBox.getValue());
-        String orderDate = orderDatePicker.getValue().toString();
-        String deliveryDate = deliveryDatePicker.getValue().toString();
-        String status = statusComboBox.getValue();
-
-        dbHandler.DBConnection();
-
-        boolean isSuccess;
-
-        if (order == null) {
-            isSuccess = addOrder(orderNumber, productArticle, orderDate, deliveryDate,
-                    pickUpId, clientId, code, status, quantity);
-        } else {
-            isSuccess = updateOrder(orderNumber, productArticle, orderDate, deliveryDate,
-                    pickUpId, clientId, code, status, quantity);
+        String quantityText = quantityField.getText() == null ? "" : quantityField.getText().trim();
+        if (quantityText.isEmpty()) {
+            Service.showWarning("Укажите количество товара.");
+            quantityField.requestFocus();
+            return;
         }
 
-        if (isSuccess) {
-            Service.order = null;
-            service.loadScene("OrdersList.fxml", "Список заказов");
-            btnBackOrders.getScene().getWindow().hide();
+        int quantity;
+        try {
+            quantity = Integer.parseInt(quantityText);
+        } catch (NumberFormatException e) {
+            Service.showError("Количество должно быть целым положительным числом.");
+            quantityField.requestFocus();
+            return;
+        }
+
+        if (quantity <= 0) {
+            Service.showWarning("Количество должно быть больше нуля.");
+            quantityField.requestFocus();
+            return;
+        }
+
+        if (quantity > size.getQuantity()) {
+            Service.showWarning("Недостаточно товара на складе.\nДля размера " + SizeOption.formatSize(size.getSizeValue())
+                    + " доступно " + size.getQuantity() + " шт.");
+            quantityField.requestFocus();
+            return;
+        }
+
+        addOrMergeItem(product, size, quantity);
+        quantityField.clear();
+        refreshItems();
+        updateTotal();
+    }
+
+    private void addOrMergeItem(Product product, SizeOption size, int quantity) {
+        for (OrderItem existing : Service.draftOrder) {
+            if (existing.getStockItemId() == size.getStockItemId()) {
+                int newQuantity = existing.getQuantity() + quantity;
+                if (newQuantity > size.getQuantity()) {
+                    Service.showWarning("Суммарное количество превышает остаток на складе (" + size.getQuantity() + " шт.).");
+                    return;
+                }
+                existing.setQuantity(newQuantity);
+                return;
+            }
+        }
+        Service.draftOrder.add(new OrderItem(
+                size.getStockItemId(),
+                product.getProductName(),
+                product.getManufacturerName(),
+                size.getSizeValue(),
+                quantity,
+                product.getFinalPrice()));
+    }
+
+    @FXML
+    private void onRemoveItem() {
+        OrderItem selected = itemsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            Service.showWarning("Позиция не выбрана.");
+            return;
+        }
+        Service.draftOrder.remove(selected);
+        refreshItems();
+        updateTotal();
+    }
+
+    @FXML
+    private void onClear() {
+        if (Service.draftOrder.isEmpty()) {
+            return;
+        }
+        if (!Service.confirm("Очистить заказ", "Удалить все позиции из текущего заказа? Это действие нельзя отменить.")) {
+            return;
+        }
+        Service.draftOrder.clear();
+        refreshItems();
+        updateTotal();
+    }
+
+    @FXML
+    private void onAddFromCatalog() {
+        Service.returnToOrdersList = false;
+        Service.navigate("ProductsList.fxml", "Каталог обуви");
+    }
+
+    @FXML
+    private void onSaveOrder() {
+        if (Service.draftOrder.isEmpty()) {
+            Service.showWarning("Заказ пуст. Добавьте хотя бы одну позицию перед сохранением.");
+            return;
+        }
+
+        User client = Service.user;
+        if (Service.user.isManagerOrAdmin()) {
+            client = clientCombo.getValue();
+            if (client == null) {
+                Service.showWarning("Клиент не выбран.");
+                return;
+            }
+        }
+
+        if (!Service.confirm("Подтверждение заказа",
+                "Подтвердить оформление заказа.\nПосле подтверждения заказ будет сохранён, а остатки товара будут уменьшены.")) {
+            return;
+        }
+
+        try {
+            int orderId = dbHandler.createOrder(client.getUserId(), Service.draftOrder);
+            Service.draftOrder.clear();
+            Service.selectedProduct = null;
+            Service.editingOrder = null;
+            Service.returnToOrdersList = false;
+            Service.showInfo("Заказ №" + orderId + " успешно оформлен.");
+            if (Service.user.isManagerOrAdmin()) {
+                Service.navigateRoot("OrdersList.fxml", "Список заказов");
+            } else {
+                Service.navigateRoot("ProductsList.fxml", "Каталог обуви");
+            }
+        } catch (SQLException e) {
+            Service.showError("Не удалось сохранить заказ.\nПроверьте, хватает ли товара на складе.\n" + e.getMessage());
         }
     }
 
-    private boolean addOrder(int orderNumber, String productArticle, String orderDate,
-                             String deliveryDate, int pickUpId, int clientId,
-                             int code, String status, int quantity) throws SQLException, ClassNotFoundException {
-
-        String insertOrder = String.format("""
-            INSERT INTO orders
-            (order_number, order_article, order_date, delivery_date,
-             pick_up_address, client, code_to_receive, order_status)
-            VALUES (%s, '%s', '%s', '%s', %s, %s, %s, '%s');
-            """, orderNumber, productArticle, orderDate, deliveryDate,
-                pickUpId, clientId, code, status);
-
-        int countOrder = dbHandler.executeUpdate(insertOrder);
-
-        /*String insertProductOrder = String.format("""
-            INSERT INTO products_orders
-            (product, product_quantity, "order")
-            VALUES ('%s', %s, %s);
-            """, productArticle, quantity, orderNumber);*/
-
-        // Перед INSERT в products_orders получаем следующий ID
-        String getMaxIdQuery = "SELECT COALESCE(MAX(id), 0) + 1 FROM products_orders";
-        ResultSet rsMaxId = dbHandler.executeQuery(getMaxIdQuery);
-        int nextId = 1;
-        if (rsMaxId.next()) {
-            nextId = rsMaxId.getInt(1);
-        }
-        rsMaxId.close();
-
-        // Теперь используем nextId в INSERT
-        String insertProductOrder = String.format("""
-            INSERT INTO products_orders
-            (id, product, product_quantity, "order")
-            VALUES (%d, '%s', %s, %s);
-            """, nextId, productArticle, quantity, orderNumber);
-
-        int countProductOrder = dbHandler.executeUpdate(insertProductOrder);
-
-        if (countOrder > 0 && countProductOrder > 0) {
-            service.showAlert("Информация", "Заказ добавлен", 2);
-            return true;
-        } else {
-            service.showAlert("Ошибка", "Заказ не добавлен", 1);
-            return false;
-        }
+    @FXML
+    private void onBack() {
+        Service.goBack();
     }
 
-    private boolean updateOrder(int orderNumber, String productArticle, String orderDate,
-                                String deliveryDate, int pickUpId, int clientId,
-                                int code, String status, int quantity) throws SQLException, ClassNotFoundException {
-
-        String updateOrder = String.format("""
-            UPDATE orders
-            SET order_article='%s', order_date='%s', delivery_date='%s',
-                pick_up_address=%s, client=%s, code_to_receive=%s, order_status='%s'
-            WHERE order_number=%s;
-            """, productArticle, orderDate, deliveryDate,
-                pickUpId, clientId, code, status, orderNumber);
-
-        int countOrder = dbHandler.executeUpdate(updateOrder);
-
-        String deleteOldProducts = String.format(
-                "DELETE FROM products_orders WHERE \"order\"=%s;",
-                orderNumber
-        );
-        dbHandler.executeUpdate(deleteOldProducts);
-
-        String insertNewProduct = String.format("""
-            INSERT INTO products_orders
-            (product, product_quantity, "order")
-            VALUES ('%s', %s, %s);
-            """, productArticle, quantity, orderNumber);
-
-        int countProductOrder = dbHandler.executeUpdate(insertNewProduct);
-
-        if (countOrder > 0 && countProductOrder > 0) {
-            service.showAlert("Информация", "Заказ изменен", 2);
-            return true;
-        } else {
-            service.showAlert("Ошибка", "Заказ не изменен", 1);
-            return false;
-        }
+    private void refreshItems() {
+        itemsTable.setItems(FXCollections.observableArrayList(Service.draftOrder));
     }
 
-    public void btnBackOrdersClick(ActionEvent actionEvent) throws IOException {
-        Service.order = null;
-        service.loadScene("OrdersList.fxml", "Список заказов");
-        btnBackOrders.getScene().getWindow().hide();
+    private void updateTotal() {
+        double total = 0;
+        for (OrderItem item : Service.draftOrder) {
+            total += item.getLineTotal();
+        }
+        totalLabel.setText(String.format("Итого: %.2f руб.", total));
     }
 }

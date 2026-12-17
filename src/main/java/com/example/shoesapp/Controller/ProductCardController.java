@@ -1,74 +1,64 @@
 package com.example.shoesapp.Controller;
 
 import com.example.shoesapp.Model.Product;
+import com.example.shoesapp.Service;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Text;
-
-import java.io.File;
 
 public class ProductCardController {
+
+    private static final String LIGHT_RED_BACKGROUND = "-fx-background-color: #FFB6B6;";
+    private static final String DEFAULT_BACKGROUND = "";
+
+    @FXML
+    private AnchorPane cardRoot;
 
     @FXML
     private ImageView imgCard;
 
     @FXML
-    private Label nameProduct;
+    private Label aboutProduct;
 
     @FXML
-    private Label descriptionProduct;
+    private Label categoryProduct;
 
     @FXML
-    private Label provider;
+    private Label quantityProduct;
 
     @FXML
-    private Text txtPrice;
+    private Label compound;
 
     @FXML
-    private Label txtTotalPrice;
-
-    @FXML
-    private Label txtQuantity;
-
-    @FXML
-    private Label txtDiscount;
-
-    @FXML
-    private AnchorPane cardRoot; // Для изменения цвета фона
+    private Label priceProduct;
 
     public void setProductCardData(Product product) {
-        nameProduct.setText("Категория товара | " + product.getName());
-        descriptionProduct.setText("Описание товара: " + product.getDescription());
-        txtDiscount.setText("Действующая скидка " + product.getDiscount());
-        txtPrice.setText("Цена: " + product.getPrice());
-        txtQuantity.setText("Количество: " + product.getQuantity());
-        provider.setText("Поставщик: " + product.getProvider());
+        aboutProduct.setText(product.getManufacturerName() + " | " + product.getProductName());
+        categoryProduct.setText("Категория: " + product.getCategoryName() + " / " + product.getSubcategoryName());
 
-        txtPrice.setFill(Color.BLACK);
+        String composition = product.getComposition();
+        compound.setText("Состав: " + (composition == null || composition.isBlank() ? "не указан" : composition));
 
-        if (product.getTotalPrice() != 0.0) {
-            txtTotalPrice.setVisible(true);
-            txtTotalPrice.setText("Итоговая цена с учетом скидки "
-                    + product.getTotalPrice());
-            txtPrice.setFill(Color.RED);
-            txtPrice.setStyle("-fx-strikethrough: true;");
-        } else {
-            txtTotalPrice.setVisible(false);
+        int totalQuantity = product.getQuantity();
+        quantityProduct.setText("Количество: " + (totalQuantity > 5 ? "много" : "мало"));
+
+        priceProduct.setText(String.format("Цена:%n%.2f руб.", product.getFinalPrice()));
+
+        cardRoot.setStyle(totalQuantity <= 3 ? LIGHT_RED_BACKGROUND : DEFAULT_BACKGROUND);
+
+        Image image = Service.loadProductImage(product.getImageName());
+        imgCard.setImage(image);
+
+        StringBuilder tooltip = new StringBuilder(product.getProductName());
+        if (product.getDescription() != null && !product.getDescription().isBlank()) {
+            tooltip.append("\n").append(product.getDescription());
         }
-
-        String path = product.getImageName();
-
-        if (path != null && !path.isEmpty()) {
-            File file = new File(path);
-            String imagePath = file.getAbsolutePath();
-            Image image = new Image(file.toURI().toString());
-            imgCard.setImage(image);
-        } else {
-            imgCard.setImage(null);
+        if (product.isDiscounted()) {
+            tooltip.append("\nСкидка 25%: товар не продавался в прошлом календарном месяце.");
         }
+        aboutProduct.setTooltip(new Tooltip(tooltip.toString()));
     }
 }
